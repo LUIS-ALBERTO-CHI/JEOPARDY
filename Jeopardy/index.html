@@ -1,0 +1,850 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Jeopardy - Nivel Preparatoria</title>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet"/>
+    <link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&display=swap" rel="stylesheet"/>
+    <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+    <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+    <script id="tailwind-config">
+        tailwind.config = {
+          darkMode: "class",
+          theme: {
+            extend: {
+              "colors": {
+                      "on-secondary-container": "#00616d",
+                      "primary-fixed": "#f8d8ff",
+                      "primary-fixed-dim": "#ebb2ff",
+                      "tertiary-fixed": "#f5e700",
+                      "secondary": "#bdf4ff",
+                      "background": "#10131a",
+                      "on-error-container": "#ffdad6",
+                      "outline": "#9d8ba0",
+                      "surface-container-highest": "#32353c",
+                      "on-tertiary-container": "#454100",
+                      "on-error": "#690005",
+                      "tertiary-container": "#b9ae00",
+                      "inverse-on-surface": "#2e3037",
+                      "error": "#ffb4ab",
+                      "surface-container": "#1d2026",
+                      "on-primary-fixed-variant": "#74009f",
+                      "surface-container-low": "#191c22",
+                      "secondary-fixed-dim": "#00daf3",
+                      "on-primary-container": "#ffffff",
+                      "surface-variant": "#32353c",
+                      "on-primary-fixed": "#320047",
+                      "surface-tint": "#ebb2ff",
+                      "on-tertiary-fixed": "#1f1c00",
+                      "error-container": "#93000a",
+                      "outline-variant": "#504254",
+                      "inverse-primary": "#9800d0",
+                      "on-tertiary": "#353100",
+                      "on-secondary-fixed-variant": "#004f58",
+                      "on-tertiary-fixed-variant": "#4d4800",
+                      "surface": "#10131a",
+                      "surface-dim": "#10131a",
+                      "secondary-container": "#00e3fd",
+                      "inverse-surface": "#e1e2eb",
+                      "primary": "#ebb2ff",
+                      "surface-container-lowest": "#0b0e14",
+                      "on-secondary-fixed": "#001f24",
+                      "on-surface-variant": "#d4c0d7",
+                      "surface-container-high": "#272a31",
+                      "primary-container": "#bc13fe",
+                      "surface-bright": "#363940",
+                      "tertiary": "#d7ca00",
+                      "secondary-fixed": "#9cf0ff",
+                      "on-primary": "#520072",
+                      "tertiary-fixed-dim": "#d7ca00",
+                      "on-background": "#e1e2eb",
+                      "on-secondary": "#00363d",
+                      "on-surface": "#e1e2eb"
+              },
+              "fontFamily": {
+                      "body-lg": ["Plus Jakarta Sans"],
+                      "label-sm": ["Plus Jakarta Sans"],
+                      "body-md": ["Plus Jakarta Sans"],
+                      "headline-lg": ["Plus Jakarta Sans"],
+                      "headline-xl": ["Plus Jakarta Sans"],
+                      "headline-md": ["Plus Jakarta Sans"],
+                      "label-lg": ["Plus Jakarta Sans"]
+              }
+            }
+          }
+        }
+    </script>
+    <style>
+        .material-symbols-outlined {
+            font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+        }
+        .glass-card {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(16px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .neon-glow {
+            text-shadow: 0 0 15px rgba(188, 19, 254, 0.6);
+        }
+        .floating-shape {
+            position: absolute;
+            z-index: 0;
+            opacity: 0.4;
+        }
+        .answer-gradient {
+            background: linear-gradient(135deg, rgba(188, 19, 254, 0.1) 0%, rgba(0, 227, 253, 0.1) 100%);
+        }
+        .glow-purple { box-shadow: 0 0 20px rgba(188, 19, 254, 0.3); }
+        .glow-blue { box-shadow: 0 0 20px rgba(0, 227, 253, 0.3); }
+        .glow-yellow { box-shadow: 0 0 20px rgba(215, 202, 0, 0.3); }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.95); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        #question-modal.open {
+            display: flex !important;
+            animation: fadeIn 0.3s ease-out;
+        }
+        #warning-modal.open {
+            display: flex !important;
+            animation: fadeIn 0.3s ease-out;
+        }
+        .podium-gradient {
+            background: linear-gradient(180deg, rgba(188, 19, 254, 0.3) 0%, rgba(0, 227, 253, 0.1) 100%);
+        }
+        .confetti-glow {
+            filter: drop-shadow(0 0 8px rgba(188, 19, 254, 0.8));
+        }
+        .gold-glow {
+            filter: drop-shadow(0 0 15px rgba(215, 202, 0, 0.6));
+        }
+        @keyframes podium-rise {
+            from { transform: translateY(100%); }
+            to { transform: translateY(0); }
+        }
+        @keyframes content-fade-in {
+            from { opacity: 0; transform: translateY(20px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .anim-content {
+            opacity: 0;
+        }
+    </style>
+</head>
+<body class="bg-background text-on-background font-body-md min-h-screen overflow-x-hidden selection:bg-primary-container selection:text-white">
+    
+    <!-- Background Decoration -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none">
+        <div class="floating-shape top-[10%] left-[5%] w-32 h-32 rounded-full bg-primary-container blur-3xl"></div>
+        <div class="floating-shape bottom-[20%] right-[10%] w-64 h-64 rounded-full bg-secondary-container/20 blur-3xl"></div>
+        <div class="absolute top-[15%] right-[20%] border-4 border-tertiary-fixed w-12 h-12 rotate-45 rounded-lg opacity-20"></div>
+        <div class="absolute bottom-[40%] left-[15%] border-2 border-primary w-20 h-20 rounded-full opacity-10"></div>
+        <div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-full h-full opacity-10">
+            <svg height="100%" width="100%" xmlns="http://www.w3.org/2000/svg">
+                <defs><pattern height="40" id="grid" patternunits="userSpaceOnUse" width="40"><path d="M 40 0 L 0 0 0 40" fill="none" stroke="white" stroke-width="0.5"></path></pattern></defs>
+                <rect fill="url(#grid)" height="100%" width="100%"></rect>
+            </svg>
+        </div>
+    </div>
+
+    <!-- Top App Bar -->
+    <header class="fixed top-0 left-0 w-full z-50 flex justify-between items-center px-6 py-4 bg-slate-950/40 backdrop-blur-md shadow-[0_4px_20px_rgba(188,19,254,0.2)] border-b border-white/10">
+        <div class="text-xl font-black italic bg-gradient-to-r from-purple-500 to-blue-400 bg-clip-text text-transparent tracking-tight">
+            JEOPARDY!
+        </div>
+        <div class="flex items-center gap-3">
+            <button id="end-game-btn" style="display: none;" onclick="forceEndGame()" class="flex items-center gap-2 text-red-400 hover:text-white transition-colors bg-red-500/20 hover:bg-red-500/50 px-4 py-1.5 rounded-full border border-red-500/30 active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-base">stop_circle</span>
+                <span class="text-xs font-bold uppercase tracking-wider hidden sm:block">Terminar Partida</span>
+            </button>
+            <button onclick="backToSetup()" class="flex items-center gap-2 text-slate-300 hover:text-white transition-colors bg-white/5 hover:bg-white/10 px-4 py-1.5 rounded-full border border-white/10 active:scale-95 cursor-pointer">
+                <span class="material-symbols-outlined text-base">group_add</span>
+                <span class="text-xs font-bold uppercase tracking-wider hidden sm:block">Editar Equipos</span>
+            </button>
+            <div class="bg-primary-container/20 px-4 py-1 rounded-full border border-primary-container/30 hidden sm:block">
+                <span class="text-purple-400 font-bold text-sm">Nivel Prepa</span>
+            </div>
+        </div>
+    </header>
+
+    <main class="relative z-10 pt-24 pb-32 px-4 flex flex-col items-center min-h-screen w-full max-w-7xl mx-auto">
+        <!-- Pantalla de Configuración -->
+        <div id="setup-screen" class="w-full max-w-md text-center flex flex-col items-center gap-8 mt-12">
+            <div class="relative group">
+                <div class="absolute -inset-4 bg-gradient-to-r from-primary-container to-secondary-container blur-2xl opacity-20 transition-opacity"></div>
+                <h1 class="relative text-6xl md:text-7xl font-black italic tracking-tighter text-white neon-glow">
+                    <span class="bg-gradient-to-b from-white via-primary to-primary-container bg-clip-text text-transparent">JEOPARDY!</span>
+                </h1>
+                <p class="mt-4 text-sm text-secondary-fixed-dim tracking-[0.2em] uppercase font-bold">The Modern Arcade</p>
+            </div>
+            
+            <div class="w-full glass-card rounded-3xl p-8 flex flex-col gap-6 shadow-2xl">
+                <div class="flex flex-col gap-2 text-left">
+                    <label class="text-sm font-bold text-primary ml-1">Ingresa los equipos:</label>
+                    <div class="flex gap-2">
+                        <div class="relative flex-grow">
+                            <span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-outline">group_add</span>
+                            <input id="team-name-input" onkeyup="if(event.key === 'Enter') addTeam()" class="w-full bg-surface-container-highest border-2 border-transparent focus:border-secondary-container focus:ring-0 rounded-2xl py-4 pl-12 pr-4 text-white placeholder:text-outline-variant outline-none" placeholder="Nombre del equipo..." type="text"/>
+                        </div>
+                        <button onclick="addTeam()" class="bg-primary-container text-white px-4 rounded-2xl hover:bg-purple-500 transition-colors shadow-lg"><span class="material-symbols-outlined text-2xl mt-1">add</span></button>
+                    </div>
+                </div>
+                
+                <ul id="teams-list" class="flex flex-col gap-2 text-left max-h-48 overflow-y-auto pr-2"></ul>
+                
+                <button id="start-game-btn" onclick="startGame()" class="group relative w-full h-16 rounded-2xl bg-gradient-to-r from-primary-container to-secondary-container flex items-center justify-center gap-2 shadow-[0_10px_30px_rgba(188,19,254,0.4)] active:scale-95 transition-all duration-200 border-0 mt-4">
+                    <span class="text-xl font-bold text-white tracking-tight">Empezar Juego</span>
+                    <span class="material-symbols-outlined text-white font-bold" data-weight="fill">play_arrow</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Pantalla del Juego Principal -->
+        <div id="game-screen" style="display: none;" class="w-full flex-col">
+            <div id="scoreboard" class="flex flex-wrap justify-around items-center gap-4 mb-8">
+                <!-- Los puntajes se inyectarán aquí dinámicamente -->
+            </div>
+            <div id="board" class="w-full flex-grow">
+                <!-- El tablero se generará dinámicamente -->
+            </div>
+        </div>
+
+        <!-- Pantalla Final / Estadísticas -->
+        <div id="end-screen" style="display: none;" class="w-full flex-col items-center pb-12 mt-4">
+            <!-- Ambient Celebration Background Elements -->
+            <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+                <div class="absolute top-20 left-10 text-tertiary opacity-30 confetti-glow"><span class="material-symbols-outlined text-4xl">celebration</span></div>
+                <div class="absolute top-40 right-20 text-secondary opacity-30 confetti-glow"><span class="material-symbols-outlined text-3xl">star</span></div>
+                <div class="absolute top-1/2 left-1/4 text-primary opacity-20 confetti-glow"><span class="material-symbols-outlined text-5xl">auto_awesome</span></div>
+                <div class="absolute bottom-1/4 right-1/4 text-tertiary opacity-25 confetti-glow"><span class="material-symbols-outlined text-2xl">magic_button</span></div>
+                <div class="absolute top-1/4 left-1/2 -translate-x-1/2 w-[500px] h-[500px] bg-primary-container/20 rounded-full blur-[120px]"></div>
+                <div class="absolute bottom-0 right-0 w-[400px] h-[400px] bg-secondary-container/10 rounded-full blur-[100px]"></div>
+            </div>
+
+            <div class="text-center mb-8 z-10">
+                <span class="inline-block px-4 py-1 rounded-full bg-tertiary-container/20 text-tertiary font-bold text-sm border border-tertiary/30 mb-4">¡CAMPEÓN REVELADO!</span>
+                <h1 class="text-5xl md:text-6xl font-black text-white mb-2 leading-tight">¡Magnífica Victoria!</h1>
+                <p class="text-slate-400 text-lg">El tablero ha sido completado.</p>
+            </div>
+
+            <!-- 3D Podium Layout -->
+            <div id="winner-podium" class="relative w-full max-w-lg mt-4 z-10 flex flex-col items-center">
+                <div id="winner-profile" class="relative z-30 mb-8 transform hover:scale-105 transition-transform duration-500">
+                    <div class="relative">
+                        <div class="w-32 h-32 rounded-full border-4 border-tertiary p-1 gold-glow relative z-10 bg-surface-container">
+                            <div class="w-full h-full rounded-full bg-surface-container-highest flex items-center justify-center">
+                                <span class="material-symbols-outlined text-7xl text-tertiary" style="font-variation-settings: 'FILL' 1;">groups</span>
+                            </div>
+                        </div>
+                        <div class="absolute -top-8 left-1/2 -translate-x-1/2 text-tertiary confetti-glow">
+                            <span class="material-symbols-outlined text-5xl" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+                        </div>
+                    </div>
+                    <div class="mt-4 text-center anim-content">
+                        <h2 id="winner-profile-name" class="text-2xl font-bold text-white">--</h2>
+                        <div class="inline-flex items-center gap-2 mt-1">
+                            <span class="w-2 h-2 rounded-full bg-tertiary shadow-[0_0_8px_#d7ca00]"></span>
+                            <span class="text-tertiary text-xs font-bold tracking-widest uppercase">Rank #1</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex items-end justify-center gap-2 w-full h-64">
+                    <!-- 2nd Place -->
+                    <div id="podium-2-step" class="flex-1 h-3/5 podium-gradient backdrop-blur-xl border-x border-t border-white/10 rounded-t-2xl relative flex flex-col items-center justify-start pt-6 group">
+                        <div class="anim-content w-full flex flex-col items-center">
+                            <div class="w-12 h-12 rounded-full border-2 border-slate-400 mb-2 overflow-hidden bg-surface-container-low group-hover:scale-110 transition-transform">
+                                <div class="w-full h-full flex items-center justify-center bg-surface-container-highest">
+                                    <span class="material-symbols-outlined text-2xl text-slate-400" style="font-variation-settings: 'FILL' 1;">groups</span>
+                                </div>
+                            </div>
+                            <span id="podium-2-name" class="text-slate-400 text-sm font-bold truncate px-2 w-full text-center">--</span>
+                            <span id="podium-2-score" class="text-xl font-bold text-slate-300 mt-2">0 pts</span>
+                        </div>
+                        <div class="absolute bottom-4 text-slate-500/50 font-black text-4xl select-none">2</div>
+                    </div>
+                    
+                    <!-- 1st Place Podium -->
+                    <div id="podium-1-step" class="flex-1 h-full bg-gradient-to-b from-primary-container/40 to-secondary-container/20 backdrop-blur-2xl border-x border-t border-white/20 rounded-t-3xl relative flex flex-col items-center justify-start pt-8 shadow-[0_-20px_40px_rgba(188,19,254,0.15)]">
+                        <div class="absolute -top-4 w-full h-1 bg-gradient-to-r from-transparent via-primary to-transparent opacity-50"></div>
+                        <span id="podium-1-score" class="text-3xl font-black text-primary drop-shadow-[0_4px_10px_rgba(0,0,0,0.5)] anim-content">0 pts</span>
+                        <div class="absolute bottom-6 flex flex-col items-center gap-1">
+                            <div class="p-2 rounded-full bg-tertiary text-on-tertiary gold-glow"><span class="material-symbols-outlined text-3xl" style="font-variation-settings: 'FILL' 1;">emoji_events</span></div>
+                            <div class="text-tertiary font-black text-6xl select-none">1</div>
+                        </div>
+                    </div>
+
+                    <!-- 3rd Place -->
+                    <div id="podium-3-step" class="flex-1 h-2/5 podium-gradient backdrop-blur-xl border-x border-t border-white/10 rounded-t-2xl relative flex flex-col items-center justify-start pt-4 group">
+                        <div class="anim-content w-full flex flex-col items-center">
+                            <div class="w-10 h-10 rounded-full border-2 border-orange-400 mb-1 overflow-hidden bg-surface-container-low group-hover:scale-110 transition-transform">
+                                <div class="w-full h-full flex items-center justify-center bg-surface-container-highest">
+                                    <span class="material-symbols-outlined text-xl text-orange-400" style="font-variation-settings: 'FILL' 1;">groups</span>
+                                </div>
+                            </div>
+                            <span id="podium-3-name" class="text-slate-400 text-sm font-bold truncate px-2 w-full text-center">--</span>
+                            <span id="podium-3-score" class="text-xl font-bold text-slate-300 mt-1">0 pts</span>
+                        </div>
+                        <div class="absolute bottom-2 text-slate-500/30 font-black text-3xl select-none">3</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Statistics Bento Grid -->
+            <section class="w-full max-w-lg mt-8 grid grid-cols-2 gap-4 z-10">
+                <div class="bg-surface-container/60 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
+                    <span class="text-slate-400 text-xs font-bold flex items-center gap-2 tracking-widest"><span class="material-symbols-outlined text-sm">bolt</span> MEJOR EQUIPO</span>
+                    <span id="stat-best-team" class="text-2xl font-bold text-white truncate">--</span>
+                    <div class="w-full h-1.5 bg-surface-container-highest rounded-full overflow-hidden mt-1"><div class="h-full bg-gradient-to-r from-purple-500 to-blue-400 w-[100%]"></div></div>
+                </div>
+                <div class="bg-surface-container/60 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl flex flex-col gap-2">
+                    <span class="text-slate-400 text-xs font-bold flex items-center gap-2 tracking-widest"><span class="material-symbols-outlined text-sm">timer</span> PREGUNTAS</span>
+                    <span class="text-2xl font-bold text-white">16</span>
+                    <span class="text-secondary-fixed text-xs font-bold">Completadas</span>
+                </div>
+                <div class="col-span-2 bg-surface-container/60 backdrop-blur-md p-6 rounded-2xl border border-white/10 shadow-xl flex items-center justify-between">
+                    <div class="flex flex-col">
+                        <span class="text-slate-400 text-xs font-bold tracking-widest">PUNTAJE GLOBAL</span>
+                        <span id="stat-total-score" class="text-2xl font-bold text-tertiary">0 pts</span>
+                    </div>
+                    <div class="flex items-center -space-x-2">
+                        <div class="w-8 h-8 rounded-full bg-purple-500 border-2 border-surface flex items-center justify-center text-[10px] font-bold text-white">🏆</div>
+                        <div class="w-12 h-12 rounded-full bg-gradient-to-br from-tertiary to-yellow-600 border-2 border-surface flex items-center justify-center text-on-tertiary font-bold text-xl shadow-lg">1º</div>
+                    </div>
+                </div>
+            </section>
+
+            <div class="w-full max-w-lg mt-8 z-10">
+                <button onclick="resetGameFromEnd()" class="w-full py-5 rounded-2xl bg-gradient-to-r from-primary-container to-secondary-container text-white text-xl font-bold shadow-[0_8px_25px_rgba(188,19,254,0.4)] hover:shadow-[0_10px_35px_rgba(188,19,254,0.6)] active:scale-[0.97] transition-all flex items-center justify-center gap-3 border-0">
+                    Jugar de Nuevo
+                    <span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">replay</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Footer Banner -->
+        <footer class="mt-auto w-full text-center pt-12 pb-2 opacity-50 hover:opacity-100 transition-opacity z-10">
+            <p class="text-xs md:text-sm font-bold tracking-widest text-slate-400 uppercase flex items-center justify-center gap-2">
+                <span class="material-symbols-outlined text-base">code</span>
+                Desarrollado por <span class="text-primary-fixed-dim">Luis Casanova</span>
+            </p>
+        </footer>
+    </main>
+
+    <!-- Modal para las Preguntas -->
+    <div id="question-modal" style="display: none;" class="fixed inset-0 z-[100] flex-col items-center justify-center bg-background/95 backdrop-blur-xl p-4 overflow-y-auto">
+        <div class="w-full max-w-3xl flex flex-col gap-6 my-auto py-8">
+            
+            <div class="flex items-center justify-between bg-surface-container-highest/50 p-4 rounded-2xl border border-white/5">
+                <div class="flex flex-col">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-widest">Turno de:</span>
+                    <span id="current-team-modal-display" class="text-xl font-black text-secondary">Equipo</span>
+                </div>
+                <div class="flex flex-col items-end">
+                    <span class="text-xs text-slate-400 uppercase font-bold tracking-widest">Puntos en Juego:</span>
+                    <span id="current-points-modal-display" class="text-xl font-black text-primary-container">+400 pts</span>
+                </div>
+            </div>
+
+            <!-- Timer Progress Bar -->
+            <div class="w-full space-y-2">
+                <div class="flex justify-between items-end px-1">
+                    <span class="text-sm text-secondary-fixed-dim uppercase tracking-widest font-bold">Tiempo Restante</span>
+                    <span id="timer-text" class="text-2xl font-black text-secondary-fixed-dim">30s</span>
+                </div>
+                <div class="h-4 w-full bg-surface-container-highest rounded-full overflow-hidden p-1 shadow-inner border border-white/5">
+                    <div id="timer-bar" class="h-full w-full rounded-full bg-gradient-to-r from-tertiary to-green-500 shadow-[0_0_15px_rgba(215,202,0,0.5)]"></div>
+                </div>
+            </div>
+
+            <!-- Question Category & Value -->
+            <div class="flex justify-center">
+                <div class="px-6 py-2 rounded-full glass-card border-primary/20 flex items-center gap-3">
+                    <span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">rocket_launch</span>
+                    <span id="modal-category-text" class="text-sm md:text-base font-extrabold text-primary uppercase tracking-widest">Categoría • 400 pts</span>
+                </div>
+            </div>
+
+            <!-- Main Question Canvas -->
+            <div class="glass-card rounded-[2rem] p-6 md:p-10 flex flex-col items-center justify-center text-center relative overflow-hidden min-h-[220px] shadow-2xl">
+                <div class="absolute -top-24 -left-24 w-48 h-48 bg-primary/10 blur-[80px]"></div>
+                <div class="absolute -bottom-24 -right-24 w-48 h-48 bg-secondary/10 blur-[80px]"></div>
+                <div class="relative z-10 space-y-4">
+                    <span class="material-symbols-outlined text-surface-variant text-5xl opacity-40">format_quote</span>
+                    <h1 id="modal-question-text" class="text-2xl md:text-3xl lg:text-4xl font-bold text-on-surface leading-tight tracking-tight">
+                        Pregunta
+                    </h1>
+                </div>
+            </div>
+
+            <!-- Multiple Choice Answers -->
+            <div id="modal-options-grid" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Opciones dinámicas inyectadas por JS -->
+            </div>
+            
+            <button onclick="skipQuestion()" class="mx-auto mt-2 text-slate-500 hover:text-white transition-colors flex items-center gap-2 font-bold bg-transparent border-0">
+                <span class="material-symbols-outlined">skip_next</span> Nadie acertó / Pasa el turno
+            </button>
+        </div>
+    </div>
+
+    <!-- Modal de Advertencia de Reinicio -->
+    <div id="warning-modal" style="display: none;" class="fixed inset-0 z-[110] flex-col items-center justify-center bg-background/95 backdrop-blur-xl p-4">
+        <div class="glass-card rounded-3xl p-8 flex flex-col gap-6 shadow-2xl w-full max-w-sm border border-red-500/30 relative text-center">
+            <span class="material-symbols-outlined text-5xl text-red-500">warning</span>
+            <h3 class="text-2xl font-bold text-white m-0">¡Advertencia!</h3>
+            <p class="text-slate-300">La partida ya está en curso. Si agregas un nuevo equipo, el juego se reiniciará por completo (tablero y puntajes a 0 puntos). ¿Deseas continuar?</p>
+            <div class="flex justify-between gap-4 mt-2">
+                <button onclick="cancelWarning()" class="flex-1 bg-white/5 hover:bg-white/10 text-white py-3 rounded-2xl transition-colors border border-white/10 font-bold border-0">Cancelar</button>
+                <button onclick="confirmWarning()" class="flex-1 bg-red-600/80 text-white py-3 rounded-2xl hover:bg-red-600 transition-colors shadow-lg font-bold border-0">Reiniciar Juego</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const gameData = [
+            {
+                category: "Historia",
+                questions: [
+                    { points: 100, q: "¿En qué año inició la Revolución Mexicana?", a: "1910", options: ["1910", "1810", "1920", "1821"] },
+                    { points: 200, q: "Imperio que cayó en 1453 marcando el fin de la Edad Media.", a: "Imperio Bizantino (o Constantinopla)", options: ["Imperio Romano de Occidente", "Imperio Otomano", "Imperio Bizantino (o Constantinopla)", "Imperio Persa"] },
+                    { points: 300, q: "Tratado que puso fin oficialmente a la Primera Guerra Mundial.", a: "Tratado de Versalles", options: ["Tratado de Tordesillas", "Tratado de París", "Paz de Westfalia", "Tratado de Versalles"] },
+                    { points: 400, q: "Presidente de México que decretó la Expropiación Petrolera.", a: "Lázaro Cárdenas", options: ["Benito Juárez", "Lázaro Cárdenas", "Porfirio Díaz", "Venustiano Carranza"] }
+                ]
+            },
+            {
+                category: "Ciencias",
+                questions: [
+                    { points: 100, q: "Organelo conocido como la 'planta de energía' de la célula.", a: "La Mitocondria", options: ["El Núcleo", "El Ribosoma", "La Mitocondria", "El Aparato de Golgi"] },
+                    { points: 200, q: "Partícula subatómica con carga eléctrica negativa.", a: "El Electrón", options: ["El Protón", "El Neutrón", "El Electrón", "El Fotón"] },
+                    { points: 300, q: "Ley de Newton conocida como el principio de acción y reacción.", a: "Tercera Ley de Newton", options: ["Primera Ley de Newton", "Segunda Ley de Newton", "Tercera Ley de Newton", "Ley de Gravitación Universal"] },
+                    { points: 400, q: "Proceso biológico por el cual el ADN se copia a ARN mensajero.", a: "Transcripción", options: ["Traducción", "Replicación", "Mutación", "Transcripción"] }
+                ]
+            },
+            {
+                category: "Literatura",
+                questions: [
+                    { points: 100, q: "Autor colombiano que escribió 'Cien años de soledad'.", a: "Gabriel García Márquez", options: ["Gabriel García Márquez", "Mario Vargas Llosa", "Julio Cortázar", "Octavio Paz"] },
+                    { points: 200, q: "Movimiento literario al que pertenece el poeta nicaragüense Rubén Darío.", a: "El Modernismo", options: ["El Romanticismo", "El Modernismo", "El Vanguardismo", "El Realismo"] },
+                    { points: 300, q: "Obra épica griega que narra el accidentado regreso de Odiseo a Ítaca.", a: "La Odisea", options: ["La Ilíada", "La Odisea", "La Eneida", "Edipo Rey"] },
+                    { points: 400, q: "Figura retórica que consiste en la exageración intencional de la realidad.", a: "Hipérbole", options: ["Metáfora", "Símil", "Hipérbole", "Anáfora"] }
+                ]
+            },
+            {
+                category: "Matemáticas",
+                questions: [
+                    { points: 100, q: "Resultado de la operación: (5 + 3) x 2.", a: "16", options: ["11", "16", "21", "13"] },
+                    { points: 200, q: "Nombre geométrico que recibe un polígono de 7 lados.", a: "Heptágono", options: ["Hexágono", "Heptágono", "Octágono", "Nonágono"] },
+                    { points: 300, q: "Fórmula matemática para calcular el área de un círculo.", a: "Pi por radio al cuadrado (πr²)", options: ["Pi por radio (πr)", "Pi por diámetro (πd)", "Pi por radio al cuadrado (πr²)", "Base por altura"] },
+                    { points: 400, q: "En un triángulo rectángulo, ¿cómo se le llama al lado opuesto al ángulo recto?", a: "Hipotenusa", options: ["Cateto adyacente", "Cateto opuesto", "Hipotenusa", "Vértice"] }
+                ]
+            }
+        ];
+
+        let teams = [];
+        let currentQuestionElement = null;
+        let currentPoints = 0;
+        let currentTeamTurn = 0;
+        let timerInterval;
+        let timeLeft = 30;
+        let isGameStarted = false;
+        let questionsAnswered = 0;
+        
+        // --- EFECTOS DE SONIDO ---
+        const soundCorrect = new Audio('acierto.mp3');
+        const soundIncorrect = new Audio('error.mp3');
+        const soundVictory = new Audio('victoria.mp3');
+
+        // --- 3. LÓGICA DE CONFIGURACIÓN ---
+        let pendingTeamName = "";
+
+        function addTeam() {
+            const input = document.getElementById("team-name-input");
+            const teamName = input.value.trim();
+            
+            if (teamName) {
+                if (isGameStarted) {
+                    pendingTeamName = teamName;
+                    document.getElementById("warning-modal").classList.add("open");
+                } else {
+                    performAddTeam(teamName);
+                }
+            }
+        }
+
+        function performAddTeam(teamName) {
+            teams.push({ name: teamName, score: 0 });
+            document.getElementById("team-name-input").value = "";
+            renderTeamsList();
+        }
+
+        function confirmWarning() {
+            isGameStarted = false;
+            teams.forEach(team => team.score = 0); // Reinicia los puntajes existentes
+            performAddTeam(pendingTeamName);
+            document.getElementById("warning-modal").classList.remove("open");
+        }
+
+        function cancelWarning() {
+            pendingTeamName = "";
+            document.getElementById("warning-modal").classList.remove("open");
+        }
+
+        function renderTeamsList() {
+            const list = document.getElementById("teams-list");
+            list.innerHTML = "";
+            teams.forEach((team, index) => {
+                const li = document.createElement("li");
+                li.className = "flex justify-between items-center bg-surface-container/30 border border-white/10 p-3 rounded-xl text-white font-bold w-full";
+                
+                const nameSpan = document.createElement("span");
+                nameSpan.innerText = team.name;
+
+                const deleteBtn = document.createElement("button");
+                deleteBtn.className = "flex items-center gap-1 text-sm bg-red-600/20 text-red-400 hover:bg-red-600 hover:text-white border border-red-500/30 px-3 py-1.5 rounded-lg transition-colors m-0 shadow-none";
+                deleteBtn.innerHTML = '<span class="material-symbols-outlined text-base">delete</span> Eliminar';
+                deleteBtn.onclick = () => {
+                    teams.splice(index, 1);
+                    renderTeamsList();
+                };
+                
+                li.appendChild(nameSpan);
+                li.appendChild(deleteBtn);
+                list.appendChild(li);
+            });
+        }
+
+        function startGame() {
+            if (teams.length === 0) {
+                alert("Por favor, registra al menos un equipo antes de comenzar.");
+                return;
+            }
+            
+            if (!isGameStarted) {
+                currentTeamTurn = 0; // Reinicia el turno al equipo 1
+                questionsAnswered = 0;
+                generateBoard();
+                isGameStarted = true;
+            } else if (currentTeamTurn >= teams.length) {
+                // Por si el usuario elimina al equipo en turno durante la pausa
+                currentTeamTurn = 0; 
+            }
+
+            document.getElementById("setup-screen").style.display = "none";
+            document.getElementById("game-screen").style.display = "flex";
+            document.getElementById("end-game-btn").style.display = "flex";
+            
+            updateScoreboard();
+        }
+
+        function backToSetup() {
+            document.getElementById("game-screen").style.display = "none";
+            document.getElementById("end-screen").style.display = "none";
+            document.getElementById("setup-screen").style.display = "flex";
+            document.getElementById("end-game-btn").style.display = "none";
+        }
+
+        function forceEndGame() {
+            if (confirm("¿Estás seguro de que deseas terminar la partida y ver a los ganadores?")) {
+                showEndScreen();
+            }
+        }
+
+        // --- 4. LÓGICA DEL JUEGO ---
+        function updateScoreboard() {
+            const scoreboard = document.getElementById("scoreboard");
+            scoreboard.innerHTML = "";
+            teams.forEach((team, index) => {
+                const teamDiv = document.createElement("div");
+                teamDiv.className = "glass-card px-6 py-4 rounded-2xl text-xl font-bold text-white transition-all duration-300 min-w-[160px] text-center border-2 border-transparent flex flex-col items-center";
+                teamDiv.innerHTML = `<span class="text-sm text-outline-variant uppercase mb-1">${team.name}</span> <span class="text-2xl neon-glow text-primary-container">${team.score} pts</span>`;
+                
+                // Resaltar visualmente de quién es el turno
+                if (index === currentTeamTurn) {
+                    teamDiv.classList.add("border-primary", "shadow-[0_0_20px_rgba(188,19,254,0.4)]", "scale-105");
+                    teamDiv.classList.remove("border-transparent");
+                }
+                
+                scoreboard.appendChild(teamDiv);
+            });
+        }
+
+        function generateBoard() {
+            const board = document.getElementById("board");
+            board.innerHTML = "";
+            
+            const themes = [
+                { text: 'primary', border: 'border-primary-container', glow: 'glow-purple' },
+                { text: 'secondary', border: 'border-secondary-container', glow: 'glow-blue' },
+                { text: 'tertiary', border: 'border-tertiary-container', glow: 'glow-yellow' },
+                { text: 'primary', border: 'border-primary-container', glow: 'glow-purple' }
+            ];
+            
+            // Generar Encabezados de Categorías
+            const headersGrid = document.createElement("div");
+            headersGrid.className = "grid grid-cols-2 md:grid-cols-4 gap-4 mb-6 w-full";
+            
+            gameData.forEach((categoryData, index) => {
+                const theme = themes[index % themes.length];
+                const header = document.createElement("div");
+                header.className = `glass-card rounded-xl p-4 text-center flex flex-col justify-center items-center h-24 border-b-4 ${theme.border}`;
+                header.innerHTML = `
+                    <span class="text-xs uppercase tracking-widest text-${theme.text} mb-1">Categoría</span>
+                    <h2 class="text-lg font-bold leading-tight text-white">${categoryData.category}</h2>
+                `;
+                headersGrid.appendChild(header);
+            });
+            board.appendChild(headersGrid);
+
+            // Generar Celdas de Preguntas (Asumiendo 4 preguntas por categoría)
+            const valuesGrid = document.createElement("div");
+            valuesGrid.className = "grid grid-cols-2 md:grid-cols-4 gap-4 w-full";
+            
+            for (let i = 0; i < 4; i++) {
+                gameData.forEach((categoryData, index) => {
+                    const theme = themes[index % themes.length];
+                    const question = categoryData.questions[i];
+                    
+                    const cell = document.createElement("button");
+                    cell.className = `glass-card h-32 md:h-40 rounded-xl flex items-center justify-center group active:scale-95 transition-all duration-200 border-l-2 ${theme.border}/30 hover:${theme.border} ${theme.glow}`;
+                    
+                    const span = document.createElement("span");
+                    span.className = "text-4xl font-bold text-tertiary group-hover:scale-110 transition-transform";
+                    span.innerText = `${question.points} pts`;
+                    
+                    cell.appendChild(span);
+                    cell.onclick = () => openQuestion(categoryData.category, question.q, question.options, question.a, question.points, cell);
+                    valuesGrid.appendChild(cell);
+                });
+            }
+            board.appendChild(valuesGrid);
+        }
+
+        function openQuestion(categoryText, questionText, options, answerText, points, cellElement) {
+            currentQuestionElement = cellElement;
+            currentPoints = points;
+            const correctIndex = options.indexOf(answerText);
+
+            document.getElementById("modal-category-text").innerText = `${categoryText} • ${points} pts`;
+            document.getElementById("modal-question-text").innerText = questionText;
+            document.getElementById("current-team-modal-display").innerText = teams[currentTeamTurn].name;
+            document.getElementById("current-points-modal-display").innerText = `+${points} pts / -${points} pts`;
+
+            const optionsGrid = document.getElementById("modal-options-grid");
+            optionsGrid.innerHTML = "";
+            const letters = ["A", "B", "C", "D"];
+            
+            options.forEach((opt, idx) => {
+                const btn = document.createElement("button");
+                btn.className = "answer-gradient glass-card p-4 md:p-6 rounded-2xl flex items-center justify-between group active:scale-95 hover:border-secondary-container transition-all duration-200 w-full text-left border border-white/10";
+                btn.innerHTML = `
+                    <div class="flex items-center gap-4">
+                        <span class="w-10 h-10 rounded-xl bg-white/10 flex items-center justify-center text-xl text-secondary-fixed-dim font-black group-hover:bg-secondary-container group-hover:text-on-secondary-container transition-colors">${letters[idx]}</span>
+                        <span class="text-base md:text-lg font-bold text-on-surface">${opt}</span>
+                    </div>
+                    <span class="material-symbols-outlined text-slate-500 opacity-0 group-hover:opacity-100 icon-status">arrow_forward</span>
+                `;
+                btn.onclick = () => selectOption(idx, correctIndex, btn, optionsGrid);
+                optionsGrid.appendChild(btn);
+            });
+
+            document.getElementById("question-modal").classList.add("open");
+            startTimer(optionsGrid, correctIndex);
+        }
+
+    function startTimer(grid, correctIndex) {
+        timeLeft = 30;
+        const timeText = document.getElementById("timer-text");
+        const timeBar = document.getElementById("timer-bar");
+        
+        timeText.innerText = timeLeft + "s";
+        timeBar.style.width = "100%";
+        timeBar.className = "h-full w-full rounded-full bg-gradient-to-r from-tertiary to-green-500 shadow-[0_0_15px_rgba(215,202,0,0.5)] transition-all duration-1000 ease-linear";
+        
+        clearInterval(timerInterval);
+        timerInterval = setInterval(() => {
+            timeLeft--;
+            timeText.innerText = (timeLeft < 10 ? "0" : "") + timeLeft + "s";
+            
+            const pct = (timeLeft / 30) * 100;
+            timeBar.style.width = pct + "%";
+            
+            if (timeLeft <= 10) {
+                timeBar.className = "h-full w-full rounded-full bg-gradient-to-r from-red-400 to-red-600 shadow-[0_0_15px_rgba(220,38,38,0.5)] transition-all duration-1000 ease-linear";
+            }
+            
+            if (timeLeft <= 0) {
+                clearInterval(timerInterval);
+                selectOption(-1, correctIndex, null, grid);
+            }
+        }, 1000);
+    }
+
+    function selectOption(selectedIndex, correctIndex, selectedBtn, grid) {
+        clearInterval(timerInterval);
+        
+        Array.from(grid.children).forEach(btn => {
+            btn.onclick = null;
+            btn.classList.remove("active:scale-95", "hover:border-secondary-container", "group");
+        });
+        
+        if (selectedIndex === correctIndex) {
+            selectedBtn.className = "bg-gradient-to-br from-green-500/20 to-emerald-600/20 border-2 border-green-500/50 p-4 md:p-6 rounded-2xl flex items-center justify-between transition-all duration-200 shadow-[0_0_20px_rgba(34,197,94,0.3)] w-full text-left";
+            const iconObj = selectedBtn.querySelector('.icon-status');
+            iconObj.innerText = "check_circle";
+            iconObj.className = "material-symbols-outlined text-green-400 opacity-100 icon-status";
+            iconObj.style.fontVariationSettings = "'FILL' 1";
+            selectedBtn.querySelector('span.w-10').className = "w-10 h-10 rounded-xl bg-green-500 flex items-center justify-center text-xl text-white font-black";
+            
+            soundCorrect.play().catch(e => console.log("Audio no encontrado"));
+            teams[currentTeamTurn].score += currentPoints;
+        } else {
+            if (selectedBtn) {
+                selectedBtn.className = "bg-gradient-to-br from-red-500/10 to-error-container/10 border border-red-500/50 p-4 md:p-6 rounded-2xl flex items-center justify-between opacity-80 transition-all duration-200 w-full text-left";
+                const iconSel = selectedBtn.querySelector('.icon-status');
+                iconSel.innerText = "cancel";
+                iconSel.className = "material-symbols-outlined text-red-400 opacity-100 icon-status";
+                iconSel.style.fontVariationSettings = "'FILL' 1";
+                selectedBtn.querySelector('span.w-10').className = "w-10 h-10 rounded-xl bg-red-500 flex items-center justify-center text-xl text-white font-black";
+            }
+            
+            const correctBtn = grid.children[correctIndex];
+            correctBtn.className = "bg-gradient-to-br from-green-500/20 to-emerald-600/20 border-2 border-green-500/50 p-4 md:p-6 rounded-2xl flex items-center justify-between transition-all duration-200 shadow-[0_0_20px_rgba(34,197,94,0.3)] w-full text-left";
+            const iconCor = correctBtn.querySelector('.icon-status');
+            iconCor.innerText = "check_circle";
+            iconCor.className = "material-symbols-outlined text-green-400 opacity-100 icon-status";
+            iconCor.style.fontVariationSettings = "'FILL' 1";
+            correctBtn.querySelector('span.w-10').className = "w-10 h-10 rounded-xl bg-green-500 flex items-center justify-center text-xl text-white font-black";
+
+            soundIncorrect.play().catch(e => console.log("Audio no encontrado"));
+            teams[currentTeamTurn].score -= currentPoints;
+        }
+
+        setTimeout(() => {
+            nextTurn();
+            closeModalAndDisable();
+        }, 3000);
+    }
+
+    function nextTurn() {
+        // Pasa al siguiente equipo, volviendo al inicio si llega al último
+        currentTeamTurn = (currentTeamTurn + 1) % teams.length;
+        updateScoreboard();
+    }
+
+    function skipQuestion() {
+        clearInterval(timerInterval);
+        nextTurn();
+        closeModalAndDisable();
+    }
+
+    function closeModalAndDisable() {
+        document.getElementById("question-modal").classList.remove("open");
+        if (currentQuestionElement) {
+            currentQuestionElement.className = "bg-surface-container-lowest/50 h-32 md:h-40 rounded-xl flex items-center justify-center opacity-30 cursor-not-allowed";
+            currentQuestionElement.innerHTML = `<span class="material-symbols-outlined text-4xl text-slate-600">close</span>`;
+            currentQuestionElement.onclick = null;
+            currentQuestionElement = null;
+            
+            questionsAnswered++;
+            if (questionsAnswered >= 16) {
+                setTimeout(showEndScreen, 1500); // 1.5 segundos de espera antes de la victoria
+            }
+        }
+    }
+
+    function showEndScreen() {
+        document.getElementById("game-screen").style.display = "none";
+        document.getElementById("end-game-btn").style.display = "none";
+        document.getElementById("end-screen").style.display = "flex";
+
+        // --- Podium Animation Setup ---
+        const podium1 = document.getElementById('podium-1-step');
+        const podium2 = document.getElementById('podium-2-step');
+        const podium3 = document.getElementById('podium-3-step');
+        const winnerProfile = document.getElementById('winner-profile');
+
+        // Reset and hide elements for re-animation
+        [podium1, podium2, podium3, winnerProfile].forEach(el => {
+            el.style.animation = 'none';
+            el.style.visibility = 'hidden';
+            el.querySelectorAll('.anim-content').forEach(content => {
+                content.style.animation = 'none';
+            });
+        });
+        
+        soundVictory.play().catch(e => console.log("Audio no encontrado"));
+
+        // --- Efecto de Confeti ---
+        var duration = 3 * 1000;
+        var end = Date.now() + duration;
+        (function frame() {
+            confetti({ particleCount: 5, angle: 60, spread: 55, origin: { x: 0 }, colors: ['#8b5cf6', '#0ea5e9', '#d7ca00'] });
+            confetti({ particleCount: 5, angle: 120, spread: 55, origin: { x: 1 }, colors: ['#8b5cf6', '#0ea5e9', '#d7ca00'] });
+            
+            if (Date.now() < end) {
+                requestAnimationFrame(frame);
+            }
+        }());
+
+        const sortedTeams = [...teams].sort((a, b) => b.score - a.score);
+        const totalScore = teams.reduce((acc, team) => acc + team.score, 0);
+
+        document.getElementById("stat-total-score").innerText = totalScore + " pts";
+
+        // --- Staggered Animation Sequence ---
+        const animatePodium = (podiumEl, team, rank, delay) => {
+            if (!team) {
+                podiumEl.style.display = 'none'; // Hide podium step if no team for it
+                return;
+            }
+            podiumEl.style.display = 'flex'; // Ensure it's visible if it was hidden
+            
+            setTimeout(() => {
+                podiumEl.style.visibility = 'visible';
+                podiumEl.style.animation = `podium-rise 0.8s cubic-bezier(0.25, 1, 0.5, 1) forwards`;
+                
+                // Animate content after podium rises
+                setTimeout(() => {
+                    podiumEl.querySelectorAll('.anim-content').forEach(content => {
+                        content.style.animation = 'content-fade-in 0.5s ease-out forwards';
+                    });
+                    if (rank === 1) {
+                        winnerProfile.style.visibility = 'visible';
+                        winnerProfile.style.animation = 'content-fade-in 0.7s ease-out 0.2s forwards';
+                    }
+                }, 600); // Start content animation slightly after podium starts rising
+            }, delay);
+        };
+
+        if (sortedTeams.length > 0) {
+            document.getElementById("winner-profile-name").innerText = sortedTeams[0].name;
+            document.getElementById("podium-1-score").innerText = sortedTeams[0].score + " pts";
+            document.getElementById("stat-best-team").innerText = sortedTeams[0].name;
+            animatePodium(podium1, sortedTeams[0], 1, 800);
+        }
+
+        if (sortedTeams.length > 1) {
+            document.getElementById("podium-2-name").innerText = sortedTeams[1].name;
+            document.getElementById("podium-2-score").innerText = sortedTeams[1].score + " pts";
+            animatePodium(podium2, sortedTeams[1], 2, 400);
+        }
+
+        if (sortedTeams.length > 2) {
+            document.getElementById("podium-3-name").innerText = sortedTeams[2].name;
+            document.getElementById("podium-3-score").innerText = sortedTeams[2].score + " pts";
+            animatePodium(podium3, sortedTeams[2], 3, 0);
+        }
+    }
+
+    function resetGameFromEnd() {
+        document.getElementById("end-screen").style.display = "none";
+        isGameStarted = false;
+        teams.forEach(team => team.score = 0); // Vuelve a empezar con los mismos equipos
+        updateScoreboard();
+        backToSetup();
+    }
+    </script>
+</body>
+</html>
